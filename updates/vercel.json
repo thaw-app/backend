@@ -3,6 +3,12 @@
 	"ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
 	"redirects": [
 		{
+			"source": "/:path*",
+			"has": [{ "type": "host", "value": "thaw.run" }],
+			"destination": "https://getthaw.app",
+			"permanent": false
+		},
+		{
 			"source": "/",
 			"destination": "https://getthaw.app",
 			"permanent": false

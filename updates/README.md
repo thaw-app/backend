@@ -9,6 +9,8 @@ The address Floe and Punkto check for updates. It serves nothing itself. Each re
 
 `<app>` is `floe` or `punkto`. The rules are in [`vercel.json`](vercel.json).
 
+The project also answers for `thaw.run` itself, which has no page of its own. Every request there, and `updates.thaw.run/`, goes to `getthaw.app`.
+
 ## Changing a rule
 
 Released apps have these paths built in, so a path that has shipped must keep working. Add a rule for a new app, and change only the destination of an existing one.
