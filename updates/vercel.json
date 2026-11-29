@@ -1,0 +1,31 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
+	"redirects": [
+		{
+			"source": "/",
+			"destination": "https://getthaw.app",
+			"permanent": false
+		},
+		{
+			"source": "/floe/appcast.xml",
+			"destination": "https://thaw-app.github.io/floe-updates/appcast.xml",
+			"permanent": false
+		},
+		{
+			"source": "/floe/:tag/:file",
+			"destination": "https://github.com/thaw-app/floe-updates/releases/download/:tag/:file",
+			"permanent": false
+		},
+		{
+			"source": "/punkto/appcast.xml",
+			"destination": "https://thaw-app.github.io/punkto-updates/appcast.xml",
+			"permanent": false
+		},
+		{
+			"source": "/punkto/:tag/:file",
+			"destination": "https://github.com/thaw-app/punkto-updates/releases/download/:tag/:file",
+			"permanent": false
+		}
+	]
+}
