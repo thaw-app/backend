@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OAUTH_PATH } from '@/config';
-import { NotionAdapter } from '@/oauth/adapters';
+import { LinearAdapter, NotionAdapter } from '@/oauth/adapters';
 import type { TokenRequestDto } from '@/oauth/dto';
 import type { OAuthAdapter, OAuthTokenResponse } from '@/oauth/interfaces';
 
@@ -11,9 +11,13 @@ export class OAuthService {
 
   constructor(
     private readonly configService: ConfigService,
+    linearAdapter: LinearAdapter,
     notionAdapter: NotionAdapter,
   ) {
-    this.adapters = new Map<string, OAuthAdapter>([['notion', notionAdapter]]);
+    this.adapters = new Map<string, OAuthAdapter>([
+      ['linear', linearAdapter],
+      ['notion', notionAdapter],
+    ]);
   }
 
   getAuthorizeUrl(

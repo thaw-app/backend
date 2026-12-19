@@ -4,4 +4,6 @@ export const envSchema = z.object({
   APP_URL: z.url(),
   NOTION_CLIENT_ID: z.string().min(1),
   NOTION_CLIENT_SECRET: z.string().min(1),
+  LINEAR_CLIENT_ID: z.string().min(1),
+  LINEAR_CLIENT_SECRET: z.string().min(1),
 });
