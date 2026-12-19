@@ -16,9 +16,13 @@ export class OAuthService {
     this.adapters = new Map<string, OAuthAdapter>([['notion', notionAdapter]]);
   }
 
-  getAuthorizeUrl(provider: string, state: string): string {
+  getAuthorizeUrl(
+    provider: string,
+    state: string,
+    codeChallenge?: string,
+  ): string {
     const adapter = this.getAdapter(provider);
-    return adapter.getAuthorizeUrl(state, this.getCallbackUrl());
+    return adapter.getAuthorizeUrl(state, this.getCallbackUrl(), codeChallenge);
   }
 
   async exchangeToken(

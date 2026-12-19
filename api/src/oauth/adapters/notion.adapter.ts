@@ -77,7 +77,8 @@ export class NotionAdapter implements OAuthAdapter {
   private getTokenBody(tokenRequestDto: TokenRequestDto, redirectUri: string) {
     if (tokenRequestDto.grant_type === 'refresh_token') return tokenRequestDto;
 
-    return { ...tokenRequestDto, redirect_uri: redirectUri };
+    const { grant_type, code } = tokenRequestDto;
+    return { grant_type, code, redirect_uri: redirectUri };
   }
 
   private getCredentials() {

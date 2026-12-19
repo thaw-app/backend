@@ -29,11 +29,16 @@ export class OAuthController {
   authorize(
     @Param('provider') provider: string,
     @Query('state') state: string,
+    @Query('code_challenge') codeChallenge?: string,
   ) {
     if (!state) {
       throw new BadRequestException('State parameter is required');
     }
-    const url = this.oauthService.getAuthorizeUrl(provider, state);
+    const url = this.oauthService.getAuthorizeUrl(
+      provider,
+      state,
+      codeChallenge,
+    );
     return { url };
   }
 

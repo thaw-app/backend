@@ -1,7 +1,11 @@
 import type { TokenRequestDto } from '@/oauth/dto';
 
 export interface OAuthAdapter {
-  getAuthorizeUrl(state: string, redirectURI: string): string;
+  getAuthorizeUrl(
+    state: string,
+    redirectURI: string,
+    codeChallenge?: string,
+  ): string;
   exchangeToken(
     tokenRequestDto: TokenRequestDto,
     redirectURI: string,

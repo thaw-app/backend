@@ -8,6 +8,7 @@ export const tokenRequestSchema = z.discriminatedUnion('grant_type', [
   z.object({
     grant_type: z.literal('authorization_code'),
     code: z.string().min(1),
+    code_verifier: z.string().min(43).max(128).optional(),
   }),
   z.object({
     grant_type: z.literal('refresh_token'),
