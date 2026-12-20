@@ -19,3 +19,13 @@ export interface OAuthTokenResponse {
   refresh_token?: string | null;
   // expires_in?: number;
 }
+
+export interface OAuthProviderConfig {
+  name: string;
+  envPrefix: string;
+  authorizeUrl: string;
+  tokenUrl: string;
+  pkce: boolean;
+  authorizeParams?: Record<string, string>; // owner, scope...
+  tokenHeaders?: Record<string, string>; // Notion-Version...
+}
