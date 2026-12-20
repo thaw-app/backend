@@ -2,6 +2,7 @@
 	"root": true,
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+	"files": { "includes": ["**", "!updates"] },
 	"formatter": {
 		"indentStyle": "space"
 	},
