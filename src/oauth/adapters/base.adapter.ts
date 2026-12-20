@@ -2,6 +2,7 @@ import {
   BadGatewayException,
   BadRequestException,
   HttpException,
+  HttpStatus,
   Injectable,
   Logger,
 } from '@nestjs/common';
@@ -56,37 +57,29 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
       tokenRequestDto,
       redirectURI,
     );
-    if (!ok) {
-      const { error, request_id: requestId } = data;
-      this.logger.warn({
-        grant: tokenRequestDto.grant_type,
-        status,
-        error,
-        requestId,
-      });
-      throw new HttpException(data, status);
-    }
-    return data;
+
+    if (ok && !data.error) return data;
+
+    const errorStatus = ok ? HttpStatus.BAD_REQUEST : status;
+    const { error, request_id: requestId } = data;
+    this.logger.warn({
+      grant: tokenRequestDto.grant_type,
+      status,
+      error,
+      requestId,
+    });
+    throw new HttpException(data, errorStatus);
   }
 
   private async requestToken(
     tokenRequestDto: TokenRequestDto,
     redirectURI: string,
   ) {
-    const { name, tokenUrl, tokenHeaders } = this.provider;
+    const { name, tokenUrl } = this.provider;
+    const request = this.getTokenRequest(tokenRequestDto, redirectURI);
+
     try {
-      const response = await fetch(tokenUrl, {
-        method: 'POST',
-        headers: {
-          ...tokenHeaders,
-          'Content-Type': 'application/x-www-form-urlencoded',
-          Authorization: `Basic ${this.getCredentials()}`,
-        },
-        body: new URLSearchParams(
-          this.getTokenBody(tokenRequestDto, redirectURI),
-        ),
-        signal: AbortSignal.timeout(10_000), // Handle request timeout after 10 seconds
-      });
+      const response = await fetch(tokenUrl, request);
       const { ok, status } = response;
       const data = await response.json();
 
@@ -107,6 +100,33 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
       ...body,
       redirect_uri: redirectUri,
       ...(this.provider.pkce && code_verifier && { code_verifier }),
+    };
+  }
+
+  private getTokenRequest(
+    tokenRequestDto: TokenRequestDto,
+    redirectURI: string,
+  ) {
+    const { tokenHeaders, credentialsIn } = this.provider;
+    const headers = new Headers(tokenHeaders);
+    const body = new URLSearchParams(
+      this.getTokenBody(tokenRequestDto, redirectURI),
+    );
+
+    if (credentialsIn === 'body') {
+      body.set('client_id', this.getEnv('CLIENT_ID'));
+      body.set('client_secret', this.getEnv('CLIENT_SECRET'));
+    } else {
+      headers.set('Authorization', `Basic ${this.getCredentials()}`);
+    }
+
+    headers.set('Content-Type', 'application/x-www-form-urlencoded');
+
+    return {
+      method: 'POST',
+      headers,
+      body,
+      signal: AbortSignal.timeout(10_000),
     };
   }
 

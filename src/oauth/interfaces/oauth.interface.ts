@@ -17,7 +17,6 @@ export interface OAuthTokenResponse {
   access_token: string;
   token_type: string;
   refresh_token?: string | null;
-  // expires_in?: number;
 }
 
 export interface OAuthProviderConfig {
@@ -28,4 +27,5 @@ export interface OAuthProviderConfig {
   pkce: boolean;
   authorizeParams?: Record<string, string>; // owner, scope...
   tokenHeaders?: Record<string, string>; // Notion-Version...
+  credentialsIn?: 'header' | 'body'; // Header by default, GitHub uses 'body'
 }

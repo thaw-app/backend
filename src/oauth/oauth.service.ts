@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OAUTH_PATH } from '@/config';
-import { LinearAdapter, NotionAdapter } from '@/oauth/adapters';
+import { GithubAdapter, LinearAdapter, NotionAdapter } from '@/oauth/adapters';
 import type { TokenRequestDto } from '@/oauth/dto';
 import type { OAuthAdapter, OAuthTokenResponse } from '@/oauth/interfaces';
 
@@ -13,8 +13,10 @@ export class OAuthService {
     private readonly configService: ConfigService,
     linearAdapter: LinearAdapter,
     notionAdapter: NotionAdapter,
+    githubAdapter: GithubAdapter,
   ) {
     this.adapters = new Map<string, OAuthAdapter>([
+      ['github', githubAdapter],
       ['linear', linearAdapter],
       ['notion', notionAdapter],
     ]);
