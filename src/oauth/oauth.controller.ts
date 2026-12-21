@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -9,17 +8,25 @@ import {
   Post,
   Query,
   Redirect,
+  VERSION_NEUTRAL,
+  Version,
 } from '@nestjs/common';
 import { OAUTH_PATH } from '@/config';
-import { type TokenRequestDto, tokenRequestSchema } from '@/oauth/dto';
+import {
+  type AuthorizeQueryDto,
+  authorizeQuerySchema,
+  type TokenRequestDto,
+  tokenRequestSchema,
+} from '@/oauth/dto';
 import { OAuthService } from './oauth.service.js';
 
-@Controller(OAUTH_PATH)
+@Controller({ path: OAUTH_PATH, version: '1' })
 export class OAuthController {
   constructor(private readonly oauthService: OAuthService) {}
 
   @Get('callback')
   @Header('Cache-Control', 'no-store')
+  @Version(VERSION_NEUTRAL)
   @Redirect()
   callback(@Query() query: Record<string, string>) {
     return { url: `floe://oauth/callback?${new URLSearchParams(query)}` };
@@ -30,12 +37,9 @@ export class OAuthController {
   @Redirect()
   authorize(
     @Param('provider') provider: string,
-    @Query('state') state: string,
-    @Query('code_challenge') codeChallenge?: string,
+    @Query({ schema: authorizeQuerySchema }) query: AuthorizeQueryDto,
   ) {
-    if (!state) {
-      throw new BadRequestException('State parameter is required');
-    }
+    const { state, code_challenge: codeChallenge } = query;
     const url = this.oauthService.getAuthorizeUrl(
       provider,
       state,
