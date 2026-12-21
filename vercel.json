@@ -1,0 +1,41 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "thaw.run" }],
+      "destination": "https://getthaw.app",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "updates.thaw.run" }],
+      "destination": "https://getthaw.app",
+      "permanent": false
+    },
+    {
+      "source": "/floe/appcast.xml",
+      "has": [{ "type": "host", "value": "updates.thaw.run" }],
+      "destination": "https://thaw-app.github.io/floe-updates/appcast.xml",
+      "permanent": false
+    },
+    {
+      "source": "/floe/:tag/:file",
+      "has": [{ "type": "host", "value": "updates.thaw.run" }],
+      "destination": "https://github.com/thaw-app/floe-updates/releases/download/:tag/:file",
+      "permanent": false
+    },
+    {
+      "source": "/punkto/appcast.xml",
+      "has": [{ "type": "host", "value": "updates.thaw.run" }],
+      "destination": "https://thaw-app.github.io/punkto-updates/appcast.xml",
+      "permanent": false
+    },
+    {
+      "source": "/punkto/:tag/:file",
+      "has": [{ "type": "host", "value": "updates.thaw.run" }],
+      "destination": "https://github.com/thaw-app/punkto-updates/releases/download/:tag/:file",
+      "permanent": false
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Redirect,
+  VERSION_NEUTRAL,
+  Version,
+} from '@nestjs/common';
+import { OAUTH_PATH } from '@/config';
+import {
+  type AuthorizeQueryDto,
+  authorizeQuerySchema,
+  type TokenRequestDto,
+  tokenRequestSchema,
+} from '@/oauth/dto';
+import { OAuthService } from './oauth.service.js';
+
+@Controller({ path: OAUTH_PATH, version: '1' })
+export class OAuthController {
+  constructor(private readonly oauthService: OAuthService) {}
+
+  @Get('callback')
+  @Header('Cache-Control', 'no-store')
+  @Version(VERSION_NEUTRAL)
+  @Redirect()
+  callback(@Query() query: Record<string, string>) {
+    return { url: `floe://oauth/callback?${new URLSearchParams(query)}` };
+  }
+
+  @Get(':provider/authorize')
+  @Header('Cache-Control', 'no-store')
+  @Redirect()
+  authorize(
+    @Param('provider') provider: string,
+    @Query({ schema: authorizeQuerySchema }) query: AuthorizeQueryDto,
+  ) {
+    const { state, code_challenge: codeChallenge } = query;
+    const url = this.oauthService.getAuthorizeUrl(
+      provider,
+      state,
+      codeChallenge,
+    );
+    return { url };
+  }
+
+  @Post(':provider/token')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  token(
+    @Param('provider') provider: string,
+    @Body({ schema: tokenRequestSchema }) tokenRequestDto: TokenRequestDto,
+  ) {
+    return this.oauthService.exchangeToken(provider, tokenRequestDto);
+  }
+}
