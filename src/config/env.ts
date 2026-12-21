@@ -8,4 +8,5 @@ export const envSchema = z.object({
   LINEAR_CLIENT_SECRET: z.string().min(1),
   GITHUB_CLIENT_ID: z.string().min(1),
   GITHUB_CLIENT_SECRET: z.string().min(1),
+  VERCEL_GIT_COMMIT_SHA: z.string().optional(),
 });
