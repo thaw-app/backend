@@ -58,17 +58,24 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
       redirectURI,
     );
 
-    if (ok && !data.error) return data;
+    if (ok && data?.access_token) return data;
+
+    if (ok && !data?.error) {
+      throw new BadGatewayException(
+        `Unexpected response from ${this.provider.name}`,
+      );
+    }
 
     const errorStatus = ok ? HttpStatus.BAD_REQUEST : status;
-    const { error, request_id: requestId } = data;
+    const { error, error_description, request_id: requestId } = data ?? {};
+    const details = { error, error_description, requestId };
+
     this.logger.warn({
       grant: tokenRequestDto.grant_type,
-      status,
-      error,
-      requestId,
+      status: errorStatus,
+      ...details,
     });
-    throw new HttpException(data, errorStatus);
+    throw new HttpException(details, errorStatus);
   }
 
   private async requestToken(
@@ -76,10 +83,15 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
     redirectURI: string,
   ) {
     const { name, tokenUrl } = this.provider;
-    const request = this.getTokenRequest(tokenRequestDto, redirectURI);
+    const tokenBody = this.getTokenBody(tokenRequestDto, redirectURI);
+    const request = this.getTokenRequest(tokenBody);
 
     try {
-      const response = await fetch(tokenUrl, request);
+      const response = await fetch(tokenUrl, {
+        ...request,
+        method: 'POST',
+        signal: AbortSignal.timeout(10_000),
+      });
       const { ok, status } = response;
       const data = await response.json();
 
@@ -92,48 +104,33 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
     }
   }
 
-  private getTokenBody(tokenRequestDto: TokenRequestDto, redirectUri: string) {
+  private getTokenBody(tokenRequestDto: TokenRequestDto, redirectURI: string) {
     if (tokenRequestDto.grant_type === 'refresh_token') return tokenRequestDto;
 
+    const { pkce } = this.provider;
     const { code_verifier, ...body } = tokenRequestDto;
-    return {
-      ...body,
-      redirect_uri: redirectUri,
-      ...(this.provider.pkce && code_verifier && { code_verifier }),
-    };
-  }
 
-  private getTokenRequest(
-    tokenRequestDto: TokenRequestDto,
-    redirectURI: string,
-  ) {
-    const { tokenHeaders, credentialsIn } = this.provider;
-    const headers = new Headers(tokenHeaders);
-    const body = new URLSearchParams(
-      this.getTokenBody(tokenRequestDto, redirectURI),
-    );
-
-    if (credentialsIn === 'body') {
-      body.set('client_id', this.getEnv('CLIENT_ID'));
-      body.set('client_secret', this.getEnv('CLIENT_SECRET'));
-    } else {
-      headers.set('Authorization', `Basic ${this.getCredentials()}`);
+    if(pkce && !code_verifier) {
+      throw new BadRequestException('Code verifier is required for PKCE');
     }
 
-    headers.set('Content-Type', 'application/x-www-form-urlencoded');
-
     return {
-      method: 'POST',
-      headers,
-      body,
-      signal: AbortSignal.timeout(10_000),
+      ...body,
+      redirect_uri: redirectURI,
+      ...(pkce && { code_verifier }),
     };
   }
 
-  private getCredentials(): string {
-    return Buffer.from(
-      `${this.getEnv('CLIENT_ID')}:${this.getEnv('CLIENT_SECRET')}`,
-    ).toString('base64');
+  protected getTokenRequest(tokenBody: Record<string, string>): RequestInit {
+
+    return {
+      headers: { Accept: 'application/json' },
+      body: new URLSearchParams({
+        ...tokenBody,
+        client_id: this.getEnv('CLIENT_ID'),
+        client_secret: this.getEnv('CLIENT_SECRET'),
+      }),
+    };
   }
 
   protected getEnv(key: string): string {

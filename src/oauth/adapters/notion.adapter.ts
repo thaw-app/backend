@@ -1,19 +1,34 @@
 import { Injectable } from '@nestjs/common';
 import { NOTION_API_URL } from '@/config';
-import type { NotionTokenResponse } from '@/oauth/interfaces';
+import type {
+  NotionTokenResponse,
+  OAuthProviderConfig,
+} from '@/oauth/interfaces';
 import { BaseAdapter } from './base.adapter.js';
 
 @Injectable()
 export class NotionAdapter extends BaseAdapter<NotionTokenResponse> {
-  protected readonly provider = {
-    name: 'Notion',
-    envPrefix: 'NOTION',
-    authorizeUrl: `${NOTION_API_URL}/oauth/authorize`,
-    tokenUrl: `${NOTION_API_URL}/oauth/token`,
-    pkce: false,
+  protected readonly provider: OAuthProviderConfig = {
     authorizeParams: { owner: 'user' },
-    tokenHeaders: {
-      'Notion-Version': '2026-12-01',
-    },
+    authorizeUrl: `${NOTION_API_URL}/oauth/authorize`,
+    envPrefix: 'NOTION',
+    name: 'Notion',
+    pkce: false,
+    tokenUrl: `${NOTION_API_URL}/oauth/token`,
   };
+
+  protected override getTokenRequest(tokenBody: Record<string, string>) {
+    const credentials = Buffer.from(
+      `${this.getEnv('CLIENT_ID')}:${this.getEnv('CLIENT_SECRET')}`,
+    ).toString('base64');
+
+    return {
+      headers: {
+        'Authorization': `Basic ${credentials}`,
+        'Notion-Version': '2026-12-01',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(tokenBody),
+    };
+  }
 }

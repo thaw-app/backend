@@ -20,12 +20,10 @@ export interface OAuthTokenResponse {
 }
 
 export interface OAuthProviderConfig {
-  name: string;
-  envPrefix: string;
-  authorizeUrl: string;
-  tokenUrl: string;
-  pkce: boolean;
   authorizeParams?: Record<string, string>; // owner, scope...
-  tokenHeaders?: Record<string, string>; // Notion-Version...
-  credentialsIn?: 'header' | 'body'; // Header by default, GitHub uses 'body'
+  authorizeUrl: string;
+  envPrefix: string;
+  name: string;
+  pkce: boolean;
+  tokenUrl: string;
 }
