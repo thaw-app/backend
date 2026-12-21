@@ -9,7 +9,9 @@ import { BaseAdapter } from './base.adapter.js';
 @Injectable()
 export class GithubAdapter extends BaseAdapter<GitHubTokenResponse> {
   protected readonly provider: OAuthProviderConfig = {
-    authorizeParams: { scope: 'notifications repo project read:org read:user' },
+    authorizeParams: {
+      scope: 'notifications repo project read:org read:user read:packages',
+    },
     authorizeUrl: GITHUB_AUTHORIZE_URL,
     envPrefix: 'GITHUB',
     name: 'GitHub',

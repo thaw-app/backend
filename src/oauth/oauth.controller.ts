@@ -26,6 +26,8 @@ export class OAuthController {
   }
 
   @Get(':provider/authorize')
+  @Header('Cache-Control', 'no-store')
+  @Redirect()
   authorize(
     @Param('provider') provider: string,
     @Query('state') state: string,
