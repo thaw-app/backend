@@ -1,12 +1,12 @@
 import {
   BadGatewayException,
   BadRequestException,
-  HttpException,
   HttpStatus,
   Injectable,
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { OAuthException } from '@/common';
 import { type TokenRequestDto, tokenResponseSchema } from '@/oauth/dto';
 import type {
   OAuthAdapter,
@@ -75,7 +75,7 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
       status: errorStatus,
       ...details,
     });
-    throw new HttpException(details, errorStatus);
+    throw new OAuthException(details, errorStatus);
   }
 
   private async requestToken(
