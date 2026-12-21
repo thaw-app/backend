@@ -49,8 +49,6 @@ export class OAuthController {
     @Param('provider') provider: string,
     @Body({ schema: tokenRequestSchema }) tokenRequestDto: TokenRequestDto,
   ) {
-    return this.oauthService.exchangeToken(provider, {
-      ...tokenRequestDto,
-    });
+    return this.oauthService.exchangeToken(provider, tokenRequestDto);
   }
 }

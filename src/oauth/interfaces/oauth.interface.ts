@@ -27,3 +27,9 @@ export interface OAuthProviderConfig {
   pkce: boolean;
   tokenUrl: string;
 }
+
+export interface TokenError {
+  error: unknown;
+  error_description: unknown;
+  requestId: unknown;
+}

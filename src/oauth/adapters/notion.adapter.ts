@@ -3,6 +3,7 @@ import { NOTION_API_URL } from '@/config';
 import type {
   NotionTokenResponse,
   OAuthProviderConfig,
+  TokenError,
 } from '@/oauth/interfaces';
 import { BaseAdapter } from './base.adapter.js';
 
@@ -30,5 +31,13 @@ export class NotionAdapter extends BaseAdapter<NotionTokenResponse> {
       },
       body: JSON.stringify(tokenBody),
     };
+  }
+
+  protected override getTokenError({
+    code,
+    message,
+    request_id: requestId,
+  }: Record<string, unknown>): TokenError {
+    return { error: code, error_description: message, requestId };
   }
 }

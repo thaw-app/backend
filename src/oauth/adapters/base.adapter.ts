@@ -7,11 +7,12 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { TokenRequestDto } from '@/oauth/dto';
+import { type TokenRequestDto, tokenResponseSchema } from '@/oauth/dto';
 import type {
   OAuthAdapter,
   OAuthProviderConfig,
   OAuthTokenResponse,
+  TokenError,
 } from '@/oauth/interfaces';
 
 @Injectable()
@@ -58,7 +59,7 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
       redirectURI,
     );
 
-    if (ok && data?.access_token) return data;
+    if (ok && tokenResponseSchema.safeParse(data).success) return data;
 
     if (ok && !data?.error) {
       throw new BadGatewayException(
@@ -67,8 +68,7 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
     }
 
     const errorStatus = ok ? HttpStatus.BAD_REQUEST : status;
-    const { error, error_description, request_id: requestId } = data ?? {};
-    const details = { error, error_description, requestId };
+    const details = this.getTokenError(data ?? {});
 
     this.logger.warn({
       grant: tokenRequestDto.grant_type,
@@ -86,22 +86,28 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
     const tokenBody = this.getTokenBody(tokenRequestDto, redirectURI);
     const request = this.getTokenRequest(tokenBody);
 
-    try {
-      const response = await fetch(tokenUrl, {
-        ...request,
-        method: 'POST',
-        signal: AbortSignal.timeout(10_000),
-      });
-      const { ok, status } = response;
-      const data = await response.json();
-
-      return { ok, status, data };
-    } catch (error) {
+    const response = await fetch(tokenUrl, {
+      ...request,
+      method: 'POST',
+      signal: AbortSignal.timeout(10_000),
+    }).catch((error: unknown) => {
       this.logger.error(`Failed to request token from ${name}`, error);
       throw new BadGatewayException(`Could not reach ${name}`, {
         cause: error,
       });
-    }
+    });
+    const { ok, status } = response;
+    const data = await response.json().catch(() => null);
+
+    return { ok, status, data };
+  }
+
+  protected getTokenError({
+    error,
+    error_description,
+    request_id: requestId,
+  }: Record<string, unknown>): TokenError {
+    return { error, error_description, requestId };
   }
 
   private getTokenBody(tokenRequestDto: TokenRequestDto, redirectURI: string) {
@@ -110,7 +116,7 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
     const { pkce } = this.provider;
     const { code_verifier, ...body } = tokenRequestDto;
 
-    if(pkce && !code_verifier) {
+    if (pkce && !code_verifier) {
       throw new BadRequestException('Code verifier is required for PKCE');
     }
 
@@ -122,7 +128,6 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
   }
 
   protected getTokenRequest(tokenBody: Record<string, string>): RequestInit {
-
     return {
       headers: { Accept: 'application/json' },
       body: new URLSearchParams({

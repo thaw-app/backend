@@ -16,5 +16,10 @@ export const tokenRequestSchema = z.discriminatedUnion('grant_type', [
   }),
 ]);
 
+export const tokenResponseSchema = z.looseObject({
+  access_token: z.string().min(1),
+  token_type: z.string().min(1),
+});
+
 // Type representing the token request payload based on the schema
 export type TokenRequestDto = z.infer<typeof tokenRequestSchema>;
