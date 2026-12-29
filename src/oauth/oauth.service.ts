@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { type Env, OAUTH_PATH } from '@/config';
+import { type Env, FLOE_CALLBACK_URL, OAUTH_PATH } from '@/config';
 import { GithubAdapter, LinearAdapter, NotionAdapter } from '@/oauth/adapters';
 import type { TokenRequestDto } from '@/oauth/dto';
 import type { OAuthAdapter, OAuthTokenResponse } from '@/oauth/interfaces';
@@ -18,7 +18,7 @@ export class OAuthService {
     this.adapters = new Map<string, OAuthAdapter>([
       ['github', githubAdapter],
       ['linear', linearAdapter],
-      ['notion', this.notionAdapter],
+      ['notion', notionAdapter],
     ]);
   }
 
@@ -33,21 +33,22 @@ export class OAuthService {
 
   async getAppCallbackUrl(query: Record<string, string>): Promise<string> {
     const params = await this.notionAdapter.getCallbackQuery(query);
-    return `floe://oauth/callback?${new URLSearchParams(params)}`;
+    return `${FLOE_CALLBACK_URL}?${new URLSearchParams(params)}`;
   }
 
   async exchangeToken(
     provider: string,
-    tokenRequestDto: TokenRequestDto,
+    request: TokenRequestDto,
   ): Promise<OAuthTokenResponse> {
     const adapter = this.getAdapter(provider);
-    return adapter.exchangeToken(tokenRequestDto, this.getCallbackUrl());
+    return adapter.exchangeToken(request, this.getCallbackUrl());
   }
 
   private getAdapter(provider: string): OAuthAdapter {
     const adapter = this.adapters.get(provider);
-    if (!adapter)
+    if (!adapter) {
       throw new NotFoundException(`No adapter found for provider: ${provider}`);
+    }
 
     return adapter;
   }

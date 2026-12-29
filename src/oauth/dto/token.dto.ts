@@ -21,5 +21,4 @@ export const tokenResponseSchema = z.looseObject({
   token_type: z.string().min(1),
 });
 
-// Type representing the token request payload based on the schema
 export type TokenRequestDto = z.infer<typeof tokenRequestSchema>;

@@ -2,7 +2,7 @@ import { hash } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import { OAuthException } from '@/common';
-import { NOTION_API_URL, SEALED_TOKEN_TTL } from '@/config';
+import { NOTION_API_URL, NOTION_VERSION, SEALED_TOKEN_TTL } from '@/config';
 import type { TokenRequestDto } from '@/oauth/dto';
 import type {
   NotionTokenResponse,
@@ -82,8 +82,8 @@ export class NotionAdapter extends BaseAdapter<NotionTokenResponse> {
 
     return {
       headers: {
-        'Authorization': `Basic ${credentials}`,
-        'Notion-Version': '2026-12-01',
+        Authorization: `Basic ${credentials}`,
+        'Notion-Version': NOTION_VERSION,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(tokenBody),

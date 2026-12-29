@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OAuthException } from '@/common';
-import type { Env } from '@/config';
+import { type Env, TOKEN_REQUEST_TIMEOUT_MS } from '@/config';
 import { type TokenRequestDto, tokenResponseSchema } from '@/oauth/dto';
 import type {
   OAuthAdapter,
@@ -44,19 +44,18 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
       params.append('code_challenge_method', 'S256');
     }
 
-    return `${authorizeUrl}?${params.toString()}`;
+    return `${authorizeUrl}?${params}`;
   }
 
   async exchangeToken(
-    tokenRequestDto: TokenRequestDto,
+    request: TokenRequestDto,
     redirectURI: string,
   ): Promise<T> {
-    const { ok, status, data } = await this.requestToken(
-      tokenRequestDto,
-      redirectURI,
-    );
+    const { ok, status, data } = await this.requestToken(request, redirectURI);
 
-    if (ok && tokenResponseSchema.safeParse(data).success) return data;
+    if (ok && tokenResponseSchema.safeParse(data).success) {
+      return data as T;
+    }
 
     if (ok && !data?.error) {
       throw new BadGatewayException(
@@ -64,11 +63,12 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
       );
     }
 
+    // GitHub answers with a 200 status even for errors, so we treat it as BAD_REQUEST if ok is true and there's an error.
     const errorStatus = ok ? HttpStatus.BAD_REQUEST : status;
     const details = this.getTokenError(data ?? {});
 
     this.logger.warn({
-      grant: tokenRequestDto.grant_type,
+      grant: request.grant_type,
       status: errorStatus,
       ...details,
     });
@@ -86,7 +86,7 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
     const response = await fetch(tokenUrl, {
       ...request,
       method: 'POST',
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(TOKEN_REQUEST_TIMEOUT_MS),
     }).catch((error: unknown) => {
       this.logger.error(`Failed to request token from ${name}`, error);
       throw new BadGatewayException(`Could not reach ${name}`, {
@@ -94,7 +94,9 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
       });
     });
     const { ok, status } = response;
-    const data = await response.json().catch(() => null);
+    const data: Record<string, unknown> | null = await response
+      .json()
+      .catch(() => null);
 
     return { ok, status, data };
   }

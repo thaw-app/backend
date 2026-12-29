@@ -7,7 +7,7 @@ export interface OAuthAdapter {
     codeChallenge: string,
   ): Promise<string>;
   exchangeToken(
-    tokenRequestDto: TokenRequestDto,
+    request: TokenRequestDto,
     redirectURI: string,
   ): Promise<OAuthTokenResponse>;
 }

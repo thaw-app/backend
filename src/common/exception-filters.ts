@@ -21,7 +21,9 @@ export class OAuthExceptionFilter implements ExceptionFilter {
   }
 
   private toOAuthException(exception: unknown): OAuthException {
-    if (exception instanceof OAuthException) return exception;
+    if (exception instanceof OAuthException) {
+      return exception;
+    }
 
     if (exception instanceof HttpException) {
       return new OAuthException(
