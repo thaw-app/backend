@@ -114,6 +114,9 @@ export class NotionAdapter extends BaseAdapter<NotionTokenResponse> {
   }
 
   private getKey(): Uint8Array {
-    return hash('sha256', this.getEnv('ENCRYPTION_KEY'), 'buffer');
+    const key = this.configService.getOrThrow('NOTION_ENCRYPTION_KEY', {
+      infer: true,
+    });
+    return hash('sha256', key, 'buffer');
   }
 }

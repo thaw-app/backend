@@ -22,7 +22,7 @@ export interface OAuthTokenResponse {
 export interface OAuthProviderConfig {
   authorizeParams?: Record<string, string>; // owner, scope...
   authorizeUrl: string;
-  envPrefix: string;
+  envPrefix: EnvPrefix;
   name: string;
   pkce: boolean;
   tokenUrl: string;
@@ -33,3 +33,5 @@ export interface TokenError {
   error_description: unknown;
   requestId: unknown;
 }
+
+export type EnvPrefix = 'GITHUB' | 'LINEAR' | 'NOTION';

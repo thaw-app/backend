@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OAuthException } from '@/common';
+import type { Env } from '@/config';
 import { type TokenRequestDto, tokenResponseSchema } from '@/oauth/dto';
 import type {
   OAuthAdapter,
@@ -22,7 +23,7 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
 
   private readonly logger = new Logger(this.constructor.name);
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(protected readonly configService: ConfigService<Env>) {}
 
   async getAuthorizeUrl(
     state: string,
@@ -128,9 +129,10 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
     };
   }
 
-  protected getEnv(key: string): string {
-    return this.configService.getOrThrow<string>(
-      `${this.provider.envPrefix}_${key}`,
-    );
+  protected getEnv(key: 'CLIENT_ID' | 'CLIENT_SECRET'): string {
+    const { envPrefix } = this.provider;
+    return this.configService.getOrThrow(`${envPrefix}_${key}`, {
+      infer: true,
+    });
   }
 }

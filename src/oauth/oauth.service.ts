@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { OAUTH_PATH } from '@/config';
+import { type Env, OAUTH_PATH } from '@/config';
 import { GithubAdapter, LinearAdapter, NotionAdapter } from '@/oauth/adapters';
 import type { TokenRequestDto } from '@/oauth/dto';
 import type { OAuthAdapter, OAuthTokenResponse } from '@/oauth/interfaces';
@@ -10,7 +10,7 @@ export class OAuthService {
   private readonly adapters: Map<string, OAuthAdapter>;
 
   constructor(
-    private readonly configService: ConfigService,
+    private readonly configService: ConfigService<Env>,
     linearAdapter: LinearAdapter,
     private readonly notionAdapter: NotionAdapter,
     githubAdapter: GithubAdapter,
@@ -53,7 +53,7 @@ export class OAuthService {
   }
 
   private getCallbackUrl(): string {
-    const appUrl = this.configService.getOrThrow<string>('APP_URL');
+    const appUrl = this.configService.getOrThrow('APP_URL', { infer: true });
     return `${appUrl}/${OAUTH_PATH}/callback`;
   }
 }
