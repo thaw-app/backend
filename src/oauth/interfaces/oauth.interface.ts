@@ -10,6 +10,9 @@ export interface OAuthAdapter {
     request: TokenRequestDto,
     redirectURI: string,
   ): Promise<OAuthTokenResponse>;
+  getCallbackQuery(
+    query: Record<string, string>,
+  ): Promise<Record<string, string>>;
 }
 
 // So the contract does not depend on specific OAuth providers

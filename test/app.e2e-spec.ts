@@ -69,7 +69,9 @@ describe('App (e2e)', () => {
         'https://github.com/login/oauth/authorize',
       );
       expect(location.searchParams.get('client_id')).toBe('github-id');
-      expect(location.searchParams.get('redirect_uri')).toBe(CALLBACK_URL);
+      expect(location.searchParams.get('redirect_uri')).toBe(
+        `${CALLBACK_URL}/github`,
+      );
       expect(location.searchParams.get('state')).toBe('state-1');
       expect(location.searchParams.get('code_challenge')).toBe(CHALLENGE);
     });
@@ -135,22 +137,25 @@ describe('App (e2e)', () => {
     });
   });
 
-  describe('GET /floe/oauth/callback', () => {
-    it('redirects to Floe with the provider query', async () => {
-      const response = await request(app.getHttpServer())
-        .get('/floe/oauth/callback')
-        .query({ code: 'code-1', state: 'state-1' });
+  describe('GET /floe/oauth/callback/:provider', () => {
+    it.each(['github', 'linear'])(
+      'redirects to Floe with the query from %s',
+      async (provider) => {
+        const response = await request(app.getHttpServer())
+          .get(`/floe/oauth/callback/${provider}`)
+          .query({ code: 'code-1', state: 'state-1' });
 
-      expect(response.status).toBe(302);
-      expect(response.headers['cache-control']).toBe('no-store');
-      expect(response.headers.location).toBe(
-        'floe://oauth/callback?code=code-1&state=state-1',
-      );
-    });
+        expect(response.status).toBe(302);
+        expect(response.headers['cache-control']).toBe('no-store');
+        expect(response.headers.location).toBe(
+          'floe://oauth/callback?code=code-1&state=state-1',
+        );
+      },
+    );
 
     it('forwards provider errors to Floe', async () => {
       const response = await request(app.getHttpServer())
-        .get('/floe/oauth/callback')
+        .get('/floe/oauth/callback/github')
         .query({ error: 'access_denied', state: 'state-1' });
 
       expect(response.headers.location).toBe(
@@ -160,16 +165,35 @@ describe('App (e2e)', () => {
 
     it('rejects a repeated parameter', async () => {
       const response = await request(app.getHttpServer()).get(
-        '/floe/oauth/callback?code=code-1&code=code-2&state=state-1',
+        '/floe/oauth/callback/github?code=code-1&code=code-2&state=state-1',
       );
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('invalid_request');
       expect(response.body.error_description).toContain('code');
     });
+
+    it('rejects an unknown provider', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/floe/oauth/callback/gitlab')
+        .query({ code: 'code-1', state: 'state-1' });
+
+      expect(response.status).toBe(404);
+      expect(response.headers.location).toBeUndefined();
+    });
   });
 
   describe('Notion sign-in', () => {
+    it('does not send Floe a code whose state it cannot open', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/floe/oauth/callback/notion')
+        .query({ code: 'code-1', state: 'state-1' });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe('invalid_request');
+      expect(response.headers.location).toBeUndefined();
+    });
+
     it('only redeems the code for the client that started it', async () => {
       const server = app.getHttpServer();
       const verifier = 'v'.repeat(43);
@@ -188,8 +212,11 @@ describe('App (e2e)', () => {
         });
       const notionURL = new URL(authorize.headers.location);
 
+      const redirectURI = `${CALLBACK_URL}/notion`;
+      expect(notionURL.searchParams.get('redirect_uri')).toBe(redirectURI);
+
       const callback = await request(server)
-        .get('/floe/oauth/callback')
+        .get('/floe/oauth/callback/notion')
         .query({
           code: 'code-1',
           state: notionURL.searchParams.get('state'),
@@ -212,7 +239,11 @@ describe('App (e2e)', () => {
       const own = await redeem(verifier);
       expect(own.status).toBe(200);
       expect(own.body).toEqual(token);
-      expect(fetchSpy.mock.calls[0][1]?.body).toContain('"code":"code-1"');
+      expect(JSON.parse(fetchSpy.mock.calls[0][1]?.body as string)).toEqual({
+        grant_type: 'authorization_code',
+        code: 'code-1',
+        redirect_uri: redirectURI,
+      });
     });
   });
 

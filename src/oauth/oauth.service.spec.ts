@@ -35,7 +35,7 @@ describe('OAuthService', () => {
 
     expect(github.getAuthorizeUrl).toHaveBeenCalledWith(
       'state-1',
-      'https://api.example.com/floe/oauth/callback',
+      'https://api.example.com/floe/oauth/callback/github',
       'challenge',
     );
   });
@@ -50,7 +50,7 @@ describe('OAuthService', () => {
 
     expect(notion.exchangeToken).toHaveBeenCalledWith(
       request,
-      'https://api.example.com/floe/oauth/callback',
+      'https://api.example.com/floe/oauth/callback/notion',
     );
     expect(linear.exchangeToken).not.toHaveBeenCalled();
   });

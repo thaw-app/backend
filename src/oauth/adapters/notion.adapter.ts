@@ -1,5 +1,5 @@
 import { hash } from 'node:crypto';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import { OAuthException } from '@/common';
 import { NOTION_API_URL, NOTION_VERSION, SEALED_TOKEN_TTL } from '@/config';
@@ -44,10 +44,10 @@ export class NotionAdapter extends BaseAdapter<NotionTokenResponse> {
     return super.getAuthorizeUrl(sealedState, redirectURI, challenge);
   }
 
-  async getCallbackQuery(query: Record<string, string>) {
+  override async getCallbackQuery(query: Record<string, string>) {
     const opened = await this.open('state', query.state ?? '');
     if (!opened) {
-      return query; // For GitHub and Linear
+      throw new BadRequestException('The sign-in expired or is invalid.');
     }
 
     const { value: state, challenge } = opened;

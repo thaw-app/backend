@@ -3,7 +3,7 @@ import { HttpException, Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { NotionAdapter } from './notion.adapter.js';
 
-const REDIRECT_URI = 'https://api.example.com/floe/oauth/callback';
+const REDIRECT_URI = 'https://api.example.com/floe/oauth/callback/notion';
 const VERIFIER = 'v'.repeat(43);
 const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url');
 
@@ -92,10 +92,19 @@ describe('NotionAdapter', () => {
     ).toEqual({ error: 'access_denied', state: 'state-1' });
   });
 
-  it('leaves the callbacks of other providers alone', async () => {
-    const query = { code: 'code-1', state: 'state-1' };
+  it('rejects a callback whose state it did not issue', async () => {
+    await expect(
+      adapter.getCallbackQuery({ code: 'code-1', state: 'state-1' }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
 
-    expect(await adapter.getCallbackQuery(query)).toEqual(query);
+  it('rejects a callback whose state has expired', async () => {
+    const state = await signIn();
+    vi.useFakeTimers({ now: Date.now() + 11 * 60 * 1000 });
+
+    await expect(
+      adapter.getCallbackQuery({ code: 'code-1', state }),
+    ).rejects.toMatchObject({ status: 400 });
   });
 
   it.each([

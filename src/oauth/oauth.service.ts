@@ -12,7 +12,7 @@ export class OAuthService {
   constructor(
     private readonly configService: ConfigService<Env>,
     linearAdapter: LinearAdapter,
-    private readonly notionAdapter: NotionAdapter,
+    notionAdapter: NotionAdapter,
     githubAdapter: GithubAdapter,
   ) {
     this.adapters = new Map<string, OAuthAdapter>([
@@ -28,11 +28,19 @@ export class OAuthService {
     codeChallenge: string,
   ): Promise<string> {
     const adapter = this.getAdapter(provider);
-    return adapter.getAuthorizeUrl(state, this.getCallbackUrl(), codeChallenge);
+    return adapter.getAuthorizeUrl(
+      state,
+      this.getCallbackUrl(provider),
+      codeChallenge,
+    );
   }
 
-  async getAppCallbackUrl(query: Record<string, string>): Promise<string> {
-    const params = await this.notionAdapter.getCallbackQuery(query);
+  async getAppCallbackUrl(
+    provider: string,
+    query: Record<string, string>,
+  ): Promise<string> {
+    const adapter = this.getAdapter(provider);
+    const params = await adapter.getCallbackQuery(query);
     return `${FLOE_CALLBACK_URL}?${new URLSearchParams(params)}`;
   }
 
@@ -41,7 +49,7 @@ export class OAuthService {
     request: TokenRequestDto,
   ): Promise<OAuthTokenResponse> {
     const adapter = this.getAdapter(provider);
-    return adapter.exchangeToken(request, this.getCallbackUrl());
+    return adapter.exchangeToken(request, this.getCallbackUrl(provider));
   }
 
   private getAdapter(provider: string): OAuthAdapter {
@@ -53,8 +61,8 @@ export class OAuthService {
     return adapter;
   }
 
-  private getCallbackUrl(): string {
+  private getCallbackUrl(provider: string): string {
     const appUrl = this.configService.getOrThrow('APP_URL', { infer: true });
-    return `${appUrl}/${OAUTH_PATH}/callback`;
+    return `${appUrl}/${OAUTH_PATH}/callback/${provider}`;
   }
 }

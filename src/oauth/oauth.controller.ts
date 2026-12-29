@@ -26,12 +26,15 @@ import { OAuthService } from './oauth.service.js';
 export class OAuthController {
   constructor(private readonly oauthService: OAuthService) {}
 
-  @Get('callback')
+  @Get('callback/:provider')
   @Header('Cache-Control', 'no-store')
   @Version(VERSION_NEUTRAL)
   @Redirect()
-  async callback(@Query({ schema: callbackQuerySchema }) query: CallbackQuery) {
-    return { url: await this.oauthService.getAppCallbackUrl(query) };
+  async callback(
+    @Query({ schema: callbackQuerySchema }) query: CallbackQuery,
+    @Param('provider') provider: string,
+  ) {
+    return { url: await this.oauthService.getAppCallbackUrl(provider, query) };
   }
 
   @Get(':provider/authorize')

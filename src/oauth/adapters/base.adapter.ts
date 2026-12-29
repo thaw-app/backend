@@ -47,6 +47,10 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
     return `${authorizeUrl}?${params}`;
   }
 
+  async getCallbackQuery(query: Record<string, string>) {
+    return query;
+  }
+
   async exchangeToken(
     request: TokenRequestDto,
     redirectURI: string,
