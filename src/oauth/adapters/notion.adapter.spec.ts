@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto';
 import { HttpException, Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { NotionAdapter } from './notion.adapter.js';
 
 const REDIRECT_URI = 'https://api.example.com/floe/oauth/callback';
+const VERIFIER = 'v'.repeat(43);
+const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url');
 
 beforeAll(() => {
   Logger.overrideLogger(false);
@@ -26,12 +29,34 @@ describe('NotionAdapter', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
-  it('builds the authorize URL without PKCE', () => {
+  const signIn = async () => {
     const url = new URL(
-      adapter.getAuthorizeUrl('state-1', REDIRECT_URI, 'c'.repeat(43)),
+      await adapter.getAuthorizeUrl('state-1', REDIRECT_URI, CHALLENGE),
+    );
+    return url.searchParams.get('state') ?? '';
+  };
+
+  const sealedCode = async () => {
+    const query = await adapter.getCallbackQuery({
+      code: 'code-1',
+      state: await signIn(),
+    });
+    return new URLSearchParams(query).get('code') ?? '';
+  };
+
+  const exchange = (code: string, code_verifier: string) =>
+    adapter.exchangeToken(
+      { grant_type: 'authorization_code', code, code_verifier },
+      REDIRECT_URI,
+    );
+
+  it('builds the authorize URL without PKCE', async () => {
+    const url = new URL(
+      await adapter.getAuthorizeUrl('state-1', REDIRECT_URI, CHALLENGE),
     );
 
     expect(url.origin + url.pathname).toBe(
@@ -42,8 +67,57 @@ describe('NotionAdapter', () => {
       response_type: 'code',
       client_id: 'notion_client_id-value',
       redirect_uri: REDIRECT_URI,
+      state: expect.not.stringContaining('state-1'),
+    });
+  });
+
+  it('restores the state and hides the code in the callback', async () => {
+    const query = await adapter.getCallbackQuery({
+      code: 'code-1',
+      state: await signIn(),
+    });
+
+    expect(query).toEqual({
+      code: expect.not.stringContaining('code-1'),
       state: 'state-1',
     });
+  });
+
+  it('keeps the error when the user cancels', async () => {
+    expect(
+      await adapter.getCallbackQuery({
+        error: 'access_denied',
+        state: await signIn(),
+      }),
+    ).toEqual({ error: 'access_denied', state: 'state-1' });
+  });
+
+  it('leaves the callbacks of other providers alone', async () => {
+    const query = { code: 'code-1', state: 'state-1' };
+
+    expect(await adapter.getCallbackQuery(query)).toEqual(query);
+  });
+
+  it.each([
+    ['another verifier', () => sealedCode(), 'x'.repeat(43)],
+    ['a code straight from Notion', async () => 'code-1', VERIFIER],
+    ['a sealed state as the code', () => signIn(), VERIFIER],
+  ])('rejects %s', async (_, code, verifier) => {
+    await expect(exchange(await code(), verifier)).rejects.toMatchObject({
+      status: 400,
+      response: { error: 'invalid_grant' },
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('rejects an expired code', async () => {
+    const code = await sealedCode();
+    vi.useFakeTimers({ now: Date.now() + 11 * 60 * 1000 });
+
+    await expect(exchange(code, VERIFIER)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('sends the credentials with Basic auth and a JSON body', async () => {
@@ -51,14 +125,7 @@ describe('NotionAdapter', () => {
       jsonResponse({ access_token: 'ntn_x', token_type: 'bearer' }),
     );
 
-    await adapter.exchangeToken(
-      {
-        grant_type: 'authorization_code',
-        code: 'code-1',
-        code_verifier: 'v'.repeat(43),
-      },
-      REDIRECT_URI,
-    );
+    await exchange(await sealedCode(), VERIFIER);
 
     const [url, init] = vi.mocked(fetch).mock.calls[0];
     const credentials = Buffer.from(
@@ -92,12 +159,9 @@ describe('NotionAdapter', () => {
       ),
     );
 
-    const error = await adapter
-      .exchangeToken(
-        { grant_type: 'authorization_code', code: 'code-1' },
-        REDIRECT_URI,
-      )
-      .catch((error: unknown) => error);
+    const error = await exchange(await sealedCode(), VERIFIER).catch(
+      (error: unknown) => error,
+    );
 
     expect(error).toBeInstanceOf(HttpException);
     expect((error as HttpException).getStatus()).toBe(400);
@@ -106,5 +170,17 @@ describe('NotionAdapter', () => {
       error_description: 'Invalid code.',
       requestId: 'req-1',
     });
+  });
+
+  it('refreshes a token without a verifier', async () => {
+    const token = { access_token: 'ntn_x', token_type: 'bearer' };
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(token));
+
+    await expect(
+      adapter.exchangeToken(
+        { grant_type: 'refresh_token', refresh_token: 'refresh-1' },
+        REDIRECT_URI,
+      ),
+    ).resolves.toEqual(token);
   });
 });

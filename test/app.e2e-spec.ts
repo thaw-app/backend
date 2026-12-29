@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { type INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -14,6 +15,7 @@ const env = {
   LINEAR_CLIENT_SECRET: 'linear-secret',
   NOTION_CLIENT_ID: 'notion-id',
   NOTION_CLIENT_SECRET: 'notion-secret',
+  NOTION_ENCRYPTION_KEY: 'k'.repeat(32),
 };
 
 describe('App (e2e)', () => {
@@ -93,6 +95,27 @@ describe('App (e2e)', () => {
       });
     });
 
+    it('requires a code challenge', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/v1/floe/oauth/github/authorize')
+        .query({ state: 'state-1' });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe('invalid_request');
+      expect(response.body.error_description).toContain('code_challenge');
+    });
+
+    it('lists every invalid field in the error', async () => {
+      const response = await request(app.getHttpServer()).get(
+        '/v1/floe/oauth/github/authorize',
+      );
+
+      expect(response.status).toBe(400);
+      expect(response.body.error_description).toBe(
+        'state: Invalid input: expected string, received undefined; code_challenge: Invalid input: expected string, received undefined',
+      );
+    });
+
     it('rejects a malformed code challenge', async () => {
       const response = await request(app.getHttpServer())
         .get('/v1/floe/oauth/github/authorize')
@@ -136,6 +159,53 @@ describe('App (e2e)', () => {
     });
   });
 
+  describe('Notion sign-in', () => {
+    it('only redeems the code for the client that started it', async () => {
+      const server = app.getHttpServer();
+      const verifier = 'v'.repeat(43);
+      const token = { access_token: 'ntn_x', token_type: 'bearer' };
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(Response.json(token));
+
+      const authorize = await request(server)
+        .get('/v1/floe/oauth/notion/authorize')
+        .query({
+          state: 'state-1',
+          code_challenge: createHash('sha256')
+            .update(verifier)
+            .digest('base64url'),
+        });
+      const notionURL = new URL(authorize.headers.location);
+
+      const callback = await request(server)
+        .get('/floe/oauth/callback')
+        .query({
+          code: 'code-1',
+          state: notionURL.searchParams.get('state'),
+        });
+      const floeURL = new URL(callback.headers.location);
+      const code = floeURL.searchParams.get('code');
+      expect(floeURL.searchParams.get('state')).toBe('state-1');
+      expect(code).not.toBe('code-1');
+
+      const redeem = (code_verifier: string) =>
+        request(server)
+          .post('/v1/floe/oauth/notion/token')
+          .send({ grant_type: 'authorization_code', code, code_verifier });
+
+      const stolen = await redeem('x'.repeat(43));
+      expect(stolen.status).toBe(400);
+      expect(stolen.body.error).toBe('invalid_grant');
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      const own = await redeem(verifier);
+      expect(own.status).toBe(200);
+      expect(own.body).toEqual(token);
+      expect(fetchSpy.mock.calls[0][1]?.body).toContain('"code":"code-1"');
+    });
+  });
+
   describe('POST /v1/floe/oauth/:provider/token', () => {
     it('returns the provider token', async () => {
       const token = { access_token: 'lin_x', token_type: 'Bearer' };
@@ -171,6 +241,19 @@ describe('App (e2e)', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('invalid_request');
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('requires a code verifier without calling the provider', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+      const response = await request(app.getHttpServer())
+        .post('/v1/floe/oauth/github/token')
+        .send({ grant_type: 'authorization_code', code: 'code-1' });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe('invalid_request');
+      expect(response.body.error_description).toContain('code_verifier');
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 

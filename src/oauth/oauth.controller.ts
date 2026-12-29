@@ -28,19 +28,19 @@ export class OAuthController {
   @Header('Cache-Control', 'no-store')
   @Version(VERSION_NEUTRAL)
   @Redirect()
-  callback(@Query() query: Record<string, string>) {
-    return { url: `floe://oauth/callback?${new URLSearchParams(query)}` };
+  async callback(@Query() query: Record<string, string>) {
+    return { url: await this.oauthService.getAppCallbackUrl(query) };
   }
 
   @Get(':provider/authorize')
   @Header('Cache-Control', 'no-store')
   @Redirect()
-  authorize(
+  async authorize(
     @Param('provider') provider: string,
     @Query({ schema: authorizeQuerySchema }) query: AuthorizeQueryDto,
   ) {
     const { state, code_challenge: codeChallenge } = query;
-    const url = this.oauthService.getAuthorizeUrl(
+    const url = await this.oauthService.getAuthorizeUrl(
       provider,
       state,
       codeChallenge,

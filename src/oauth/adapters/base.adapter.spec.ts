@@ -1,9 +1,4 @@
-import {
-  BadGatewayException,
-  BadRequestException,
-  HttpException,
-  Logger,
-} from '@nestjs/common';
+import { BadGatewayException, HttpException, Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { GITHUB_TOKEN_URL } from '@/config';
 import { GithubAdapter } from './github.adapter.js';
@@ -52,9 +47,9 @@ describe('BaseAdapter (GitHub)', () => {
   });
 
   describe('getAuthorizeUrl', () => {
-    it('builds the authorize URL with PKCE', () => {
+    it('builds the authorize URL with PKCE', async () => {
       const url = new URL(
-        adapter.getAuthorizeUrl('state-1', REDIRECT_URI, CHALLENGE),
+        await adapter.getAuthorizeUrl('state-1', REDIRECT_URI, CHALLENGE),
       );
 
       expect(url.origin + url.pathname).toBe(
@@ -69,12 +64,6 @@ describe('BaseAdapter (GitHub)', () => {
         code_challenge: CHALLENGE,
         code_challenge_method: 'S256',
       });
-    });
-
-    it('requires a code challenge', () => {
-      expect(() => adapter.getAuthorizeUrl('state-1', REDIRECT_URI)).toThrow(
-        BadRequestException,
-      );
     });
   });
 
@@ -107,18 +96,6 @@ describe('BaseAdapter (GitHub)', () => {
         client_id: 'github_client_id-value',
         client_secret: 'github_client_secret-value',
       });
-    });
-
-    it('requires a code verifier without calling the provider', async () => {
-      const error = await caught(
-        adapter.exchangeToken(
-          { grant_type: 'authorization_code', code: 'code-1' },
-          REDIRECT_URI,
-        ),
-      );
-
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect(fetch).not.toHaveBeenCalled();
     });
 
     it('refreshes without a verifier or redirect URI', async () => {
@@ -234,9 +211,9 @@ describe('BaseAdapter (Linear)', () => {
     vi.restoreAllMocks();
   });
 
-  it('builds the authorize URL with its scope and PKCE', () => {
+  it('builds the authorize URL with its scope and PKCE', async () => {
     const url = new URL(
-      adapter.getAuthorizeUrl('state-1', REDIRECT_URI, CHALLENGE),
+      await adapter.getAuthorizeUrl('state-1', REDIRECT_URI, CHALLENGE),
     );
 
     expect(url.origin + url.pathname).toBe(

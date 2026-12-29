@@ -12,23 +12,28 @@ export class OAuthService {
   constructor(
     private readonly configService: ConfigService,
     linearAdapter: LinearAdapter,
-    notionAdapter: NotionAdapter,
+    private readonly notionAdapter: NotionAdapter,
     githubAdapter: GithubAdapter,
   ) {
     this.adapters = new Map<string, OAuthAdapter>([
       ['github', githubAdapter],
       ['linear', linearAdapter],
-      ['notion', notionAdapter],
+      ['notion', this.notionAdapter],
     ]);
   }
 
   getAuthorizeUrl(
     provider: string,
     state: string,
-    codeChallenge?: string,
-  ): string {
+    codeChallenge: string,
+  ): Promise<string> {
     const adapter = this.getAdapter(provider);
     return adapter.getAuthorizeUrl(state, this.getCallbackUrl(), codeChallenge);
+  }
+
+  async getAppCallbackUrl(query: Record<string, string>): Promise<string> {
+    const params = await this.notionAdapter.getCallbackQuery(query);
+    return `floe://oauth/callback?${new URLSearchParams(params)}`;
   }
 
   async exchangeToken(

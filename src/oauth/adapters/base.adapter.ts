@@ -1,6 +1,5 @@
 import {
   BadGatewayException,
-  BadRequestException,
   HttpStatus,
   Injectable,
   Logger,
@@ -25,11 +24,11 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
 
   constructor(private readonly configService: ConfigService) {}
 
-  getAuthorizeUrl(
+  async getAuthorizeUrl(
     state: string,
     redirectURI: string,
-    codeChallenge?: string,
-  ): string {
+    codeChallenge: string,
+  ): Promise<string> {
     const { authorizeUrl, authorizeParams, pkce } = this.provider;
     const params = new URLSearchParams({
       ...authorizeParams,
@@ -40,9 +39,6 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
     });
 
     if (pkce) {
-      if (!codeChallenge) {
-        throw new BadRequestException('Code challenge is required for PKCE');
-      }
       params.append('code_challenge', codeChallenge);
       params.append('code_challenge_method', 'S256');
     }
@@ -111,20 +107,14 @@ export abstract class BaseAdapter<T extends OAuthTokenResponse>
   }
 
   private getTokenBody(tokenRequestDto: TokenRequestDto, redirectURI: string) {
-    if (tokenRequestDto.grant_type === 'refresh_token') return tokenRequestDto;
-
-    const { pkce } = this.provider;
-    const { code_verifier, ...body } = tokenRequestDto;
-
-    if (pkce && !code_verifier) {
-      throw new BadRequestException('Code verifier is required for PKCE');
+    if (tokenRequestDto.grant_type === 'refresh_token') {
+      return tokenRequestDto;
     }
 
-    return {
-      ...body,
-      redirect_uri: redirectURI,
-      ...(pkce && { code_verifier }),
-    };
+    const { code_verifier, ...body } = tokenRequestDto;
+    const tokenBody = { ...body, redirect_uri: redirectURI };
+
+    return this.provider.pkce ? { ...tokenBody, code_verifier } : tokenBody;
   }
 
   protected getTokenRequest(tokenBody: Record<string, string>): RequestInit {

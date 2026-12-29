@@ -4,8 +4,8 @@ export interface OAuthAdapter {
   getAuthorizeUrl(
     state: string,
     redirectURI: string,
-    codeChallenge?: string,
-  ): string;
+    codeChallenge: string,
+  ): Promise<string>;
   exchangeToken(
     tokenRequestDto: TokenRequestDto,
     redirectURI: string,

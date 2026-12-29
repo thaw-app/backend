@@ -30,8 +30,8 @@ describe('OAuthService', () => {
     github as unknown as GithubAdapter,
   );
 
-  it('passes the callback URL to the adapter', () => {
-    service.getAuthorizeUrl('github', 'state-1', 'challenge');
+  it('passes the callback URL to the adapter', async () => {
+    await service.getAuthorizeUrl('github', 'state-1', 'challenge');
 
     expect(github.getAuthorizeUrl).toHaveBeenCalledWith(
       'state-1',
@@ -56,8 +56,8 @@ describe('OAuthService', () => {
   });
 
   it('rejects an unknown provider', () => {
-    expect(() => service.getAuthorizeUrl('gitlab', 'state-1')).toThrow(
-      NotFoundException,
-    );
+    expect(() =>
+      service.getAuthorizeUrl('gitlab', 'state-1', 'challenge'),
+    ).toThrow(NotFoundException);
   });
 });
