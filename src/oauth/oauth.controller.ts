@@ -15,6 +15,8 @@ import { OAUTH_PATH } from '@/config';
 import {
   type AuthorizeQueryDto,
   authorizeQuerySchema,
+  type CallbackQuery,
+  callbackQuerySchema,
   type TokenRequestDto,
   tokenRequestSchema,
 } from '@/oauth/dto';
@@ -28,7 +30,7 @@ export class OAuthController {
   @Header('Cache-Control', 'no-store')
   @Version(VERSION_NEUTRAL)
   @Redirect()
-  async callback(@Query() query: Record<string, string>) {
+  async callback(@Query({ schema: callbackQuerySchema }) query: CallbackQuery) {
     return { url: await this.oauthService.getAppCallbackUrl(query) };
   }
 

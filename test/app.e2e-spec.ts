@@ -157,6 +157,16 @@ describe('App (e2e)', () => {
         'floe://oauth/callback?error=access_denied&state=state-1',
       );
     });
+
+    it('rejects a repeated parameter', async () => {
+      const response = await request(app.getHttpServer()).get(
+        '/floe/oauth/callback?code=code-1&code=code-2&state=state-1',
+      );
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe('invalid_request');
+      expect(response.body.error_description).toContain('code');
+    });
   });
 
   describe('Notion sign-in', () => {
