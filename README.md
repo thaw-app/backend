@@ -1,10 +1,11 @@
 # backend
 
-The services on thaw.run. The API lives at the root, and `updates` is its own Vercel project.
+The services on thaw.run, deployed together as one Vercel project.
 
-| Folder               | Address                        | What it does                                                                              |
-| -------------------- | ------------------------------ | ----------------------------------------------------------------------------------------- |
-| [`updates`](updates) | `updates.thaw.run`, `thaw.run` | Redirects the apps' update checks to their updates repos, and `thaw.run` to `getthaw.app` |
+| Part                                | Address                        | What it does                                                                              |
+| ----------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------- |
+| [API](#api)                         | `api.thaw.run`                 | Signs Floe in to GitHub, Linear and Notion                                                |
+| [Update redirects](#updatesthawrun) | `updates.thaw.run`, `thaw.run` | Redirects the apps' update checks to their updates repos, and `thaw.run` to `getthaw.app` |
 
 ## API
 
@@ -21,12 +22,12 @@ Copy `.env.example` to `.env` and fill it in. `APP_URL` is the address the API r
 
 Floe signs in to GitHub, Linear and Notion through the API. The API adds the client secret to the token request. It stores nothing.
 
-| Route                                    | What it does                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------- |
-| `GET /v1/floe/oauth/:provider/authorize` | Redirects to the provider's sign-in page. Needs `state` and `code_challenge`. |
-| `GET /floe/oauth/callback/:provider`     | Redirects to `floe://oauth/callback` with the provider's query.               |
-| `POST /v1/floe/oauth/:provider/token`    | Exchanges a code or a refresh token for an access token.                      |
-| `GET /health`                            | Reports that the API is up.                                                   |
+| Route                                    | What it does                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/floe/oauth/:provider/authorize` | Redirects to the provider's sign-in page. Needs `state` and `code_challenge`.                                             |
+| `GET /floe/oauth/callback/:provider`     | Redirects to `floe://oauth/callback` with the provider's query.                                                           |
+| `POST /v1/floe/oauth/:provider/token`    | Exchanges a code (`grant_type: authorization_code`) or a refresh token (`grant_type: refresh_token`) for an access token. |
+| `GET /health`                            | Reports that the API is up.                                                                                               |
 
 Errors come back as `{ error, error_description }`. The callback has no version, so its address at the providers stays the same across versions.
 
@@ -42,7 +43,7 @@ sequenceDiagram
     API->>Provider: 302 to the sign-in page
     Provider->>API: GET /callback/:provider?code&state
     API->>Floe: 302 to floe://oauth/callback?code&state
-    Floe->>API: POST /v1/.../token { code, code_verifier }
+    Floe->>API: POST /v1/.../token { grant_type, code, code_verifier }
     API->>Provider: Token request with the client secret
     Provider->>API: Access token
     API->>Floe: Access token
@@ -69,4 +70,4 @@ The redirects are temporary (307) on purpose. An app asks this address again on 
 
 ## Deploying
 
-This folder is the Vercel project `updates`, with the folder as its root directory. A merge to `main` that changes the folder deploys it.
+The repository is the Vercel project `backend`, with the repository root as its root directory. A merge to `main` deploys the API and the redirects.
