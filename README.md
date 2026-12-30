@@ -56,6 +56,7 @@ The address Floe and Punkto check for updates. It serves nothing itself. Each re
 | Request                               | Goes to                                                            |
 | ------------------------------------- | ------------------------------------------------------------------ |
 | `updates.thaw.run/<app>/appcast.xml`  | `thaw-app.github.io/<app>-updates/appcast.xml`                     |
+| `updates.thaw.run/floe/appcast-arm64.xml` | `thaw-app.github.io/floe-updates/appcast-arm64.xml`                |
 | `updates.thaw.run/<app>/<tag>/<file>` | `github.com/thaw-app/<app>-updates/releases/download/<tag>/<file>` |
 
 `<app>` is `floe` or `punkto`. The rules are in [`vercel.json`](vercel.json).
